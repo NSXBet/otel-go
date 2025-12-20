@@ -33,10 +33,10 @@ import (
 func main() {
     // Configure OpenTelemetry
     otelx.ConfigureOpentelemetry(
-        otelx.WithServiceName("my-service"),
-        otelx.WithServiceVersion("1.0.0"),
-        otelx.WithEndpoint("localhost:4317"),
-        otelx.WithInsecure(), // For local development
+        otelx.WithServiceName("my-service"),  // (Optional) Automatically set when running in Kubernetes
+        otelx.WithServiceVersion("1.0.0"),    // (Optional) Automatically set when running in Kubernetes
+        otelx.WithEndpoint("localhost:4317"), // (Optional) Automatically set when running in Kubernetes
+        otelx.WithInsecure(),                 // (Optional) For local development
     )
     defer otelx.Shutdown(context.Background())
 
