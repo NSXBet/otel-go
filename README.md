@@ -49,6 +49,225 @@ func main() {
 }
 ```
 
+## Library instrumentation
+
+### net/http
+
+**Install instrumentation**
+
+```sh
+go get go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
+```
+
+**Complete example**
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
+)
+
+func main() {
+	// Configure OpenTelemetry
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		// Extract the span created by otelhttp middleware
+		span := trace.SpanFromContext(r.Context())
+
+		// Add custom attributes to the span
+		span.SetAttributes(attribute.String("custom.key", "value"))
+
+		fmt.Fprint(w, "Hello net/http with tracing!")
+	})
+
+	// Wrap with otelhttp middleware to create spans automatically
+	handler := otelhttp.NewHandler(mux, "net-http-server")
+
+	log.Println("Server starting on :8080")
+	log.Fatal(http.ListenAndServe(":8080", handler))
+}
+```
+
+### gRPC
+
+**Install instrumentation**
+
+```sh
+go get go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc
+```
+
+**gRPC Client**
+
+```go
+import (
+	"context"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Create gRPC client with OpenTelemetry instrumentation
+	conn, err := grpc.NewClient(
+		"localhost:50051",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+	)
+	if err != nil {
+		log.Fatalf("failed to connect: %v", err)
+	}
+	defer conn.Close()
+
+	// All RPC calls are automatically traced
+	// client := pb.NewYourServiceClient(conn)
+	// resp, err := client.YourMethod(ctx, &pb.YourRequest{})
+}
+```
+
+**gRPC Server**
+
+```go
+import (
+	"context"
+	"net"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"google.golang.org/grpc"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Create gRPC server with OpenTelemetry instrumentation
+	s := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+	)
+
+	// Register your gRPC services
+	// pb.RegisterYourServiceServer(s, &yourServer{})
+
+	lis, err := net.Listen("tcp", ":50051")
+	if err != nil {
+		log.Fatalf("failed to listen: %v", err)
+	}
+	log.Println("gRPC server starting on :50051")
+	if err := s.Serve(lis); err != nil {
+		log.Fatalf("failed to serve: %v", err)
+	}
+}
+```
+
+### Databases & Caches
+
+#### database/sql
+
+**Install instrumentation**
+
+```sh
+go get go.opentelemetry.io/contrib/instrumentation/database/sql/otelsql
+```
+
+**Example**
+
+```go
+import (
+	"context"
+
+	_ "github.com/lib/pq"
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/database/sql/otelsql"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Open an instrumented database connection
+	db, err := otelsql.Open("postgres", dsn, otelsql.WithAttributes(
+		attribute.String("db.system", "postgresql"),
+	))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// All operations are automatically traced when using context
+	rows, err := db.QueryContext(ctx, "SELECT * FROM users WHERE id = $1", userID)
+}
+```
+
+**Adding manual child spans**
+
+```go
+tracer := otel.Tracer("my-service")
+ctx, span := tracer.Start(ctx, "fetch-user-details")
+defer span.End()
+
+span.SetAttributes(attribute.String("user.id", userID))
+
+rows, err := db.QueryContext(ctx, "SELECT * FROM users WHERE id = $1", userID)
+```
+
+#### Redis
+
+**Install instrumentation**
+
+```sh
+go get github.com/redis/go-redis/extra/redisotel/v9
+```
+
+**Example**
+
+```go
+import (
+	"context"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"github.com/redis/go-redis/extra/redisotel/v9"
+	"github.com/redis/go-redis/v9"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	rdb := redis.NewClient(&redis.Options{
+		Addr: "localhost:6379",
+	})
+
+	// Add OpenTelemetry instrumentation
+	if err := redisotel.InstrumentTracing(rdb); err != nil {
+		log.Fatal(err)
+	}
+
+	// All operations are automatically traced
+	val, err := rdb.Get(ctx, "key").Result()
+}
+```
+
+See more library instrumentation options in the [OpenTelemetry Go Instrumentation](https://opentelemetry.io/docs/languages/go/libraries/) documentation.
+
 ## Configuration Options
 
 ### Endpoint Configuration
