@@ -19,34 +19,31 @@ go get github.com/nsxbet/otel-go
 ## Quick Start
 
 ```go
-package main
-
 import (
     "context"
-    "log"
-    "net/http"
 
     "github.com/nsxbet/otel-go/otelx"
     "go.opentelemetry.io/otel"
 )
 
 func main() {
-    // Configure OpenTelemetry
-    otelx.ConfigureOpentelemetry(
-        otelx.WithServiceName("my-service"),  // (Optional) Automatically set when running in Kubernetes
-        otelx.WithServiceVersion("1.0.0"),    // (Optional) Automatically set when running in Kubernetes
-        otelx.WithEndpoint("localhost:4317"), // (Optional) Automatically set when running in Kubernetes
-        otelx.WithInsecure(),                 // (Optional) For local development
-    )
+    otelx.ConfigureOpentelemetry()
     defer otelx.Shutdown(context.Background())
 
     // Use OpenTelemetry as usual
     tracer := otel.Tracer("my-service")
-    ctx, span := tracer.Start(context.Background(), "my-operation")
+    _, span := tracer.Start(context.Background(), "my-operation")
     defer span.End()
 
     // Your application code...
 }
+```
+
+Configure via environment variables or options:
+
+```bash
+export OTEL_SERVICE_NAME=my-service
+export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
 ```
 
 ## Library instrumentation
