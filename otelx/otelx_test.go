@@ -264,6 +264,31 @@ func TestNewConfig_FromEnv(t *testing.T) {
 	assert.Equal(t, ProtocolHTTP, conf.protocol)
 }
 
+func TestNewConfig_ServiceNameFromEnv(t *testing.T) {
+	t.Setenv("OTEL_SERVICE_NAME", "env-service-name")
+
+	conf := newConfig(nil)
+
+	// Check that service.name attribute was added from env var
+	require.Len(t, conf.resourceAttributes, 1)
+	assert.Equal(t, "service.name", string(conf.resourceAttributes[0].Key))
+	assert.Equal(t, "env-service-name", conf.resourceAttributes[0].Value.AsString())
+}
+
+func TestNewConfig_ServiceNameOptionOverridesEnv(t *testing.T) {
+	t.Setenv("OTEL_SERVICE_NAME", "env-service-name")
+
+	conf := newConfig([]Option{
+		WithServiceName("option-service-name"),
+	})
+
+	// Both attributes should be present, but the option one comes after
+	// and will take precedence in the resource merge
+	require.Len(t, conf.resourceAttributes, 2)
+	assert.Equal(t, "env-service-name", conf.resourceAttributes[0].Value.AsString())
+	assert.Equal(t, "option-service-name", conf.resourceAttributes[1].Value.AsString())
+}
+
 func TestQueueSize(t *testing.T) {
 	size := queueSize()
 

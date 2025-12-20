@@ -98,6 +98,12 @@ func newConfig(opts []Option) *config {
 		}
 	}
 
+	// Read service name from OTEL_SERVICE_NAME
+	if serviceName, ok := os.LookupEnv("OTEL_SERVICE_NAME"); ok {
+		conf.resourceAttributes = append(conf.resourceAttributes,
+			semconv.ServiceNameKey.String(serviceName))
+	}
+
 	for _, opt := range opts {
 		opt.apply(conf)
 	}

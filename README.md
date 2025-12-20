@@ -140,10 +140,11 @@ The following environment variables are supported:
 
 | Variable | Description |
 |----------|-------------|
+| `OTEL_SERVICE_NAME` | Service name (sets `service.name` resource attribute) |
+| `OTEL_RESOURCE_ATTRIBUTES` | Resource attributes as `key1=value1,key2=value2` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP endpoint URL |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Headers as `key1=value1,key2=value2` |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | Protocol: `grpc` or `http/protobuf` |
-| `OTEL_RESOURCE_ATTRIBUTES` | Resource attributes |
 | `OTELGO_DISABLED` | Set to any value to disable telemetry |
 
 ## Graceful Shutdown
