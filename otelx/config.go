@@ -65,8 +65,8 @@ type config struct {
 func newConfig(opts []Option) *config {
 	conf := &config{
 		tracingEnabled:       true,
-		metricsEnabled:       true,
-		loggingEnabled:       true,
+		metricsEnabled:       false,
+		loggingEnabled:       false,
 		runtimeMetrics:       true,
 		metricReaderInterval: 15 * time.Second,
 		protocol:             ProtocolGRPC,

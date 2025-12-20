@@ -90,14 +90,12 @@ otelx.WithResourceAttributes(
 ### Signal Control
 
 ```go
-// Disable specific signals
-otelx.WithTracingDisabled()
-otelx.WithMetricsDisabled()
-otelx.WithLoggingDisabled()
-
-// Or enable/disable explicitly
-otelx.WithTracingEnabled(false)
+// Enable metrics and logs (disabled by default)
 otelx.WithMetricsEnabled(true)
+otelx.WithLoggingEnabled(true)
+
+// Disable tracing (enabled by default)
+otelx.WithTracingDisabled()
 ```
 
 ### Tracing Options
@@ -218,6 +216,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 | Setting | Default |
 |---------|---------|
+| Tracing | Enabled |
+| Metrics | Disabled |
+| Logging | Disabled |
 | Protocol | gRPC |
 | Compression | Enabled (gzip) |
 | Retry | Enabled (exponential backoff) |

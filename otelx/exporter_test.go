@@ -420,6 +420,8 @@ func TestConfigureOpentelemetry_WithEndpoint(t *testing.T) {
 		WithInsecure(),
 		WithCompression(true),
 		WithRetry(true),
+		WithMetricsEnabled(true),
+		WithLoggingEnabled(true),
 		WithRuntimeMetrics(false), // Disable to speed up test
 	)
 
