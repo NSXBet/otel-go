@@ -39,12 +39,10 @@ otelx.WithResourceAttributes(
 ## Signal Control
 
 ```go
-// Enable logs (disabled by default)
-otelx.WithLoggingEnabled(true)
-
-// Disable tracing or metrics (enabled by default)
+// Disable tracing, metrics, or logging (all enabled by default)
 otelx.WithTracingDisabled()
 otelx.WithMetricsDisabled()
+otelx.WithLoggingDisabled()
 ```
 
 ## Tracing Options
@@ -119,7 +117,7 @@ The following environment variables are supported:
 |---------|---------|
 | Tracing | Enabled |
 | Metrics | Enabled |
-| Logging | Disabled |
+| Logging | Enabled |
 | Protocol | gRPC |
 | Sampling | ParentBased(TraceIDRatioBased(1.0)) |
 | Compression | Enabled (gzip) |

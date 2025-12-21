@@ -244,7 +244,7 @@ func TestNewConfig_Defaults(t *testing.T) {
 
 	assert.True(t, conf.tracingEnabled)
 	assert.True(t, conf.metricsEnabled)
-	assert.False(t, conf.loggingEnabled)
+	assert.True(t, conf.loggingEnabled)
 	assert.True(t, conf.runtimeMetrics)
 	assert.Equal(t, 15*time.Second, conf.metricReaderInterval)
 	assert.Equal(t, ProtocolGRPC, conf.protocol)
@@ -632,7 +632,6 @@ func TestLoggerProvider(t *testing.T) {
 	ConfigureOpentelemetry(
 		WithServiceName("test-service"),
 		WithTracingDisabled(),
-		WithLoggingEnabled(true),
 	)
 	defer func() {
 		_ = Shutdown(context.Background())

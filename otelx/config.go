@@ -68,7 +68,7 @@ func newConfig(opts []Option) *config {
 	conf := &config{
 		tracingEnabled:       true,
 		metricsEnabled:       true,
-		loggingEnabled:       false,
+		loggingEnabled:       true,
 		runtimeMetrics:       true,
 		metricReaderInterval: 15 * time.Second,
 		protocol:             ProtocolGRPC,
