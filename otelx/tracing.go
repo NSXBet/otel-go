@@ -27,8 +27,19 @@ func configureTracing(ctx context.Context, conf *config) *sdktrace.TracerProvide
 		if res := conf.newResource(); res != nil {
 			opts = append(opts, sdktrace.WithResource(res))
 		}
+
+		// Configure sampler
 		if conf.traceSampler != nil {
+			// User provided custom sampler takes precedence
 			opts = append(opts, sdktrace.WithSampler(conf.traceSampler))
+		} else {
+			// Default: ParentBased with TraceIDRatioBased
+			ratio := 1.0 // default 100% sampling
+			if conf.sampleRatio != nil {
+				ratio = *conf.sampleRatio
+			}
+			sampler := sdktrace.ParentBased(sdktrace.TraceIDRatioBased(ratio))
+			opts = append(opts, sdktrace.WithSampler(sampler))
 		}
 
 		provider = sdktrace.NewTracerProvider(opts...)

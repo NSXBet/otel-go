@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,6 +48,7 @@ type config struct {
 	textMapPropagator propagation.TextMapPropagator
 	tracerProvider    *sdktrace.TracerProvider
 	traceSampler      sdktrace.Sampler
+	sampleRatio       *float64
 	spanProcessors    []sdktrace.SpanProcessor
 	prettyPrint       bool
 	bspOptions        []sdktrace.BatchSpanProcessorOption
@@ -102,6 +104,13 @@ func newConfig(opts []Option) *config {
 	if serviceName, ok := os.LookupEnv("OTEL_SERVICE_NAME"); ok {
 		conf.resourceAttributes = append(conf.resourceAttributes,
 			semconv.ServiceNameKey.String(serviceName))
+	}
+
+	// Read sample ratio from OTEL_TRACES_SAMPLER_ARG
+	if arg, ok := os.LookupEnv("OTEL_TRACES_SAMPLER_ARG"); ok {
+		if ratio, err := strconv.ParseFloat(arg, 64); err == nil {
+			conf.sampleRatio = &ratio
+		}
 	}
 
 	for _, opt := range opts {
@@ -296,9 +305,21 @@ func WithTracerProvider(provider *sdktrace.TracerProvider) TracingOption {
 }
 
 // WithTraceSampler configures the trace sampler.
+// This takes precedence over WithSampleRatio.
 func WithTraceSampler(sampler sdktrace.Sampler) TracingOption {
 	return tracingOption(func(conf *config) {
 		conf.traceSampler = sampler
+	})
+}
+
+// WithSampleRatio configures the trace sampling ratio (0.0 to 1.0).
+// This sets up a ParentBased(TraceIDRatioBased(ratio)) sampler.
+// For child spans, the parent's sampling decision is respected.
+// For root spans, the ratio determines the sampling probability.
+// Default is 1.0 (100% sampling). Can also be set via OTEL_TRACES_SAMPLER_ARG env var.
+func WithSampleRatio(ratio float64) TracingOption {
+	return tracingOption(func(conf *config) {
+		conf.sampleRatio = &ratio
 	})
 }
 

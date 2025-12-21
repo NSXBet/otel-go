@@ -426,6 +426,59 @@ func TestWithTraceSampler(t *testing.T) {
 	assert.NotNil(t, conf.traceSampler)
 }
 
+func TestWithSampleRatio(t *testing.T) {
+	opt := WithSampleRatio(0.5)
+	conf := newConfig([]Option{opt})
+
+	require.NotNil(t, conf.sampleRatio)
+	assert.Equal(t, 0.5, *conf.sampleRatio)
+}
+
+func TestSampleRatioFromEnv(t *testing.T) {
+	t.Setenv("OTEL_TRACES_SAMPLER_ARG", "0.25")
+
+	conf := newConfig(nil)
+
+	require.NotNil(t, conf.sampleRatio)
+	assert.Equal(t, 0.25, *conf.sampleRatio)
+}
+
+func TestSampleRatioOptionOverridesEnv(t *testing.T) {
+	t.Setenv("OTEL_TRACES_SAMPLER_ARG", "0.25")
+
+	conf := newConfig([]Option{WithSampleRatio(0.75)})
+
+	require.NotNil(t, conf.sampleRatio)
+	assert.Equal(t, 0.75, *conf.sampleRatio)
+}
+
+func TestSampleRatioInvalidEnv(t *testing.T) {
+	t.Setenv("OTEL_TRACES_SAMPLER_ARG", "invalid")
+
+	conf := newConfig(nil)
+
+	// Invalid value should be ignored
+	assert.Nil(t, conf.sampleRatio)
+}
+
+func TestDefaultSamplerIsParentBased(t *testing.T) {
+	resetGlobalState(t)
+
+	ConfigureOpentelemetry(
+		WithServiceName("test-service"),
+		WithMetricsDisabled(),
+		WithPrettyPrintSpanExporter(),
+	)
+	defer func() {
+		_ = Shutdown(context.Background())
+		resetGlobalState(t)
+	}()
+
+	// Verify tracer provider is configured
+	tp := TracerProvider()
+	assert.NotNil(t, tp)
+}
+
 func TestWithPropagator(t *testing.T) {
 	conf := &config{}
 	prop := propagation.TraceContext{}

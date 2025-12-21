@@ -50,9 +50,6 @@ otelx.WithMetricsDisabled()
 ## Tracing Options
 
 ```go
-// Custom sampler
-otelx.WithTraceSampler(sdktrace.AlwaysSample())
-
 // Disable Istio/B3 propagation (use only W3C TraceContext)
 otelx.WithIstioPropagation(false)
 
@@ -61,6 +58,25 @@ otelx.WithPrettyPrintSpanExporter()
 
 // Custom span processor
 otelx.WithSpanProcessor(myProcessor)
+```
+
+## Sampling
+
+The default sampler is `ParentBased(TraceIDRatioBased(ratio))`:
+- **Child spans**: Respect parent's sampling decision (trace coherence)
+- **Root spans**: Sample based on ratio (deterministic across services)
+
+```go
+// Set sampling ratio (0.0 to 1.0, default: 1.0)
+otelx.WithSampleRatio(0.1) // Sample 10% of root traces
+
+// Or use custom sampler for advanced scenarios
+otelx.WithTraceSampler(sdktrace.AlwaysSample())
+```
+
+Environment variable:
+```bash
+export OTEL_TRACES_SAMPLER_ARG=0.1  # 10% sampling
 ```
 
 ## Metrics Options
@@ -94,6 +110,7 @@ The following environment variables are supported:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP endpoint URL |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Headers as `key1=value1,key2=value2` |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | Protocol: `grpc` or `http/protobuf` |
+| `OTEL_TRACES_SAMPLER_ARG` | Sampling ratio (0.0 to 1.0) |
 | `OTELGO_DISABLED` | Set to any value to disable telemetry |
 
 ## Default Configuration
@@ -104,6 +121,7 @@ The following environment variables are supported:
 | Metrics | Enabled |
 | Logging | Disabled |
 | Protocol | gRPC |
+| Sampling | ParentBased(TraceIDRatioBased(1.0)) |
 | Compression | Enabled (gzip) |
 | Retry | Enabled (exponential backoff) |
 | Batch timeout | 5 seconds |
