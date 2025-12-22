@@ -298,6 +298,8 @@ func main() {
 }
 ```
 
+See [Redis Instrumentation Guide](docs/redis-instrumentation.md) for cluster, sentinel, pipelines, and metrics.
+
 See more library instrumentation options in the [OpenTelemetry Go Instrumentation](https://opentelemetry.io/docs/languages/go/libraries/) documentation.
 
 ## Configuration
