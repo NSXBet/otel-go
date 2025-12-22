@@ -4,7 +4,7 @@
 .PHONY: release release-major release-minor release-patch release-check release-notes
 
 # Get the latest tag or default to v0.0.0
-CURRENT_VERSION := $(shell git tag --sort=-version:refname | head -1 || echo "v0.0.0")
+CURRENT_VERSION := $(or $(shell git tag --sort=-version:refname | head -1),v0.0.0)
 CURRENT_VERSION_NO_V := $(shell echo $(CURRENT_VERSION) | sed 's/^v//')
 
 # Parse version components
