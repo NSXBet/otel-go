@@ -378,6 +378,51 @@ func main() {
 
 See [Runtime Metrics Guide](docs/runtime-metrics.md) for configuration options and collected metrics.
 
+### AWS SDK
+
+**Install instrumentation**
+
+```sh
+go get go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws
+```
+
+**Example**
+
+```go
+import (
+	"context"
+	"log"
+
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws"
+)
+
+func main() {
+	ctx := context.Background()
+
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(ctx)
+
+	// Load AWS configuration
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Add OpenTelemetry instrumentation
+	otelaws.AppendMiddlewares(&cfg.APIOptions)
+
+	// Create instrumented S3 client - all calls are automatically traced
+	s3Client := s3.NewFromConfig(cfg)
+	result, _ := s3Client.ListBuckets(ctx, &s3.ListBucketsInput{})
+	// ...
+}
+```
+
+See [AWS SDK Instrumentation Guide](docs/aws-sdk-instrumentation.md) for DynamoDB, SQS, SNS examples and service-specific attributes.
+
 See more library instrumentation options in the [OpenTelemetry Go Instrumentation](https://opentelemetry.io/docs/languages/go/libraries/) documentation.
 
 ## Configuration
