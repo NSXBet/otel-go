@@ -344,6 +344,40 @@ func main() {
 
 See [Kafka Instrumentation Guide](docs/kafka-instrumentation.md) for producer, consumer, and processing span patterns.
 
+### Runtime Metrics
+
+**Install instrumentation**
+
+```sh
+go get go.opentelemetry.io/contrib/instrumentation/runtime
+```
+
+**Example**
+
+```go
+import (
+	"context"
+	"log"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/runtime"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Start runtime metrics collection
+	if err := runtime.Start(); err != nil {
+		log.Fatal(err)
+	}
+
+	// Your application code...
+}
+```
+
+See [Runtime Metrics Guide](docs/runtime-metrics.md) for configuration options and collected metrics.
+
 See more library instrumentation options in the [OpenTelemetry Go Instrumentation](https://opentelemetry.io/docs/languages/go/libraries/) documentation.
 
 ## Configuration
