@@ -46,6 +46,12 @@ dist/
 build/
 bin/
 
+# Example binaries (named after their directory)
+/examples/*/*
+!/examples/*/*.go
+!/examples/*/*.mod
+!/examples/*/*.sum
+
 # Ai
 .claude/
 .cursor/

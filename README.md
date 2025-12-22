@@ -48,7 +48,7 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
 
 ## Library instrumentation
 
-### net/http
+### net/http Server
 
 **Install instrumentation**
 
@@ -56,7 +56,7 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
 go get go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
 ```
 
-**Complete example**
+**Example**
 
 ```go
 package main
@@ -74,27 +74,62 @@ import (
 )
 
 func main() {
-	// Configure OpenTelemetry
 	otelx.ConfigureOpentelemetry()
 	defer otelx.Shutdown(context.Background())
 
 	mux := http.NewServeMux()
-
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		// Extract the span created by otelhttp middleware
 		span := trace.SpanFromContext(r.Context())
-
-		// Add custom attributes to the span
 		span.SetAttributes(attribute.String("custom.key", "value"))
-
-		fmt.Fprint(w, "Hello net/http with tracing!")
+		fmt.Fprint(w, "Hello with tracing!")
 	})
 
-	// Wrap with otelhttp middleware to create spans automatically
-	handler := otelhttp.NewHandler(mux, "net-http-server")
+	// Wrap with otelhttp middleware
+	handler := otelhttp.NewHandler(mux, "my-server")
 
 	log.Println("Server starting on :8080")
 	log.Fatal(http.ListenAndServe(":8080", handler))
+}
+```
+
+### net/http Client
+
+**Example** ([full example](examples/http-client/main.go))
+
+```go
+package main
+
+import (
+	"context"
+	"io"
+	"log"
+	"net/http"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Create an instrumented HTTP client
+	client := &http.Client{
+		Transport: otelhttp.NewTransport(http.DefaultTransport),
+	}
+
+	// Create request with context (required for trace propagation)
+	req, _ := http.NewRequestWithContext(context.Background(), "GET", "https://example.com", nil)
+
+	// Spans are created automatically for each request
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	log.Printf("Response: %s", body[:100])
 }
 ```
 
