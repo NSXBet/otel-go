@@ -31,9 +31,15 @@ release-check:
 
 ## release-notes: Show what changed since last release
 release-notes:
-	@echo "📝 Changes since $(CURRENT_VERSION):"
-	@echo ""
-	@git log $(CURRENT_VERSION)..HEAD --pretty=format:"- %s" --no-merges
+	@if git rev-parse $(CURRENT_VERSION) >/dev/null 2>&1; then \
+		echo "📝 Changes since $(CURRENT_VERSION):"; \
+		echo ""; \
+		git log $(CURRENT_VERSION)..HEAD --pretty=format:"- %s" --no-merges; \
+	else \
+		echo "📝 All changes (first release):"; \
+		echo ""; \
+		git log --pretty=format:"- %s" --no-merges; \
+	fi
 	@echo ""
 
 ## release-major: Create a major release (x.0.0)
