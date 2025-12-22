@@ -300,6 +300,50 @@ func main() {
 
 See [Redis Instrumentation Guide](docs/redis-instrumentation.md) for cluster, sentinel, pipelines, and metrics.
 
+#### Kafka (franz-go)
+
+**Install instrumentation**
+
+```sh
+go get github.com/twmb/franz-go/pkg/kgo
+go get github.com/twmb/franz-go/plugin/kotel
+```
+
+**Example**
+
+```go
+import (
+	"context"
+
+	"github.com/nsxbet/otel-go/otelx"
+	"github.com/twmb/franz-go/pkg/kgo"
+	"github.com/twmb/franz-go/plugin/kotel"
+	"go.opentelemetry.io/otel"
+)
+
+func main() {
+	otelx.ConfigureOpentelemetry()
+	defer otelx.Shutdown(context.Background())
+
+	// Setup tracing and metrics
+	tracer := kotel.NewTracer(
+		kotel.TracerProvider(otel.GetTracerProvider()),
+		kotel.TracerPropagator(otel.GetTextMapPropagator()),
+	)
+	meter := kotel.NewMeter(kotel.MeterProvider(otel.GetMeterProvider()))
+	kotelService := kotel.NewKotel(kotel.WithTracer(tracer), kotel.WithMeter(meter))
+
+	// Create instrumented client
+	client, _ := kgo.NewClient(
+		kgo.SeedBrokers("localhost:9092"),
+		kgo.WithHooks(kotelService.Hooks()...),
+	)
+	defer client.Close()
+}
+```
+
+See [Kafka Instrumentation Guide](docs/kafka-instrumentation.md) for producer, consumer, and processing span patterns.
+
 See more library instrumentation options in the [OpenTelemetry Go Instrumentation](https://opentelemetry.io/docs/languages/go/libraries/) documentation.
 
 ## Configuration
