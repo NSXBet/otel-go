@@ -3,6 +3,7 @@ package otelx
 import (
 	"context"
 	"crypto/tls"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -106,6 +107,13 @@ func newConfig(opts []Option) *config {
 			semconv.ServiceNameKey.String(serviceName))
 	}
 
+	// Read insecure setting from OTEL_EXPORTER_OTLP_INSECURE
+	if v, ok := os.LookupEnv("OTEL_EXPORTER_OTLP_INSECURE"); ok {
+		if b, err := strconv.ParseBool(v); err == nil && b {
+			conf.insecure = true
+		}
+	}
+
 	// Read sample ratio from OTEL_TRACES_SAMPLER_ARG
 	if arg, ok := os.LookupEnv("OTEL_TRACES_SAMPLER_ARG"); ok {
 		if ratio, err := strconv.ParseFloat(arg, 64); err == nil {
@@ -115,6 +123,14 @@ func newConfig(opts []Option) *config {
 
 	for _, opt := range opts {
 		opt.apply(conf)
+	}
+
+	// Parse endpoint URL: extract host:port and infer insecure from http:// scheme.
+	if host, isInsecure := parseEndpoint(conf.endpoint); host != "" {
+		conf.endpoint = host
+		if isInsecure {
+			conf.insecure = true
+		}
 	}
 
 	return conf
@@ -149,6 +165,20 @@ func (conf *config) newResource() *resource.Resource {
 		return resource.Environment()
 	}
 	return res
+}
+
+// parseEndpoint extracts host:port from an endpoint that may contain a URL scheme.
+// Returns the cleaned host:port and whether the scheme indicates insecure (http).
+// If the endpoint has no scheme or is not a valid URL, it is returned as-is.
+func parseEndpoint(endpoint string) (string, bool) {
+	if endpoint == "" {
+		return "", false
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Host == "" {
+		return endpoint, false
+	}
+	return u.Host, u.Scheme == "http"
 }
 
 // Option is the interface for configuration options.

@@ -510,6 +510,99 @@ func TestNewConfig_ProtocolFromEnv_GRPC(t *testing.T) {
 	assert.Equal(t, ProtocolGRPC, conf.protocol)
 }
 
+func TestParseEndpoint(t *testing.T) {
+	tests := []struct {
+		name         string
+		endpoint     string
+		wantHost     string
+		wantInsecure bool
+	}{
+		{
+			name:         "empty endpoint",
+			endpoint:     "",
+			wantHost:     "",
+			wantInsecure: false,
+		},
+		{
+			name:         "host:port without scheme",
+			endpoint:     "localhost:4317",
+			wantHost:     "localhost:4317",
+			wantInsecure: false,
+		},
+		{
+			name:         "http scheme sets insecure",
+			endpoint:     "http://collector.example.com:4317",
+			wantHost:     "collector.example.com:4317",
+			wantInsecure: true,
+		},
+		{
+			name:         "https scheme stays secure",
+			endpoint:     "https://collector.example.com:4317",
+			wantHost:     "collector.example.com:4317",
+			wantInsecure: false,
+		},
+		{
+			name:         "http scheme without port",
+			endpoint:     "http://collector.example.com",
+			wantHost:     "collector.example.com",
+			wantInsecure: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			host, insecure := parseEndpoint(tt.endpoint)
+			assert.Equal(t, tt.wantHost, host)
+			assert.Equal(t, tt.wantInsecure, insecure)
+		})
+	}
+}
+
+func TestNewConfig_EndpointWithScheme(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.example.com:4317")
+
+	conf := newConfig(nil)
+
+	assert.Equal(t, "collector.example.com:4317", conf.endpoint)
+	assert.True(t, conf.insecure, "http:// scheme should set insecure to true")
+}
+
+func TestNewConfig_EndpointWithHttpsScheme(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://collector.example.com:4317")
+
+	conf := newConfig(nil)
+
+	assert.Equal(t, "collector.example.com:4317", conf.endpoint)
+	assert.False(t, conf.insecure, "https:// scheme should keep insecure as false")
+}
+
+func TestNewConfig_InsecureFromEnv(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "collector.example.com:4317")
+	t.Setenv("OTEL_EXPORTER_OTLP_INSECURE", "true")
+
+	conf := newConfig(nil)
+
+	assert.Equal(t, "collector.example.com:4317", conf.endpoint)
+	assert.True(t, conf.insecure)
+}
+
+func TestNewConfig_InsecureFromEnvFalse(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_INSECURE", "false")
+
+	conf := newConfig(nil)
+
+	assert.False(t, conf.insecure)
+}
+
+func TestNewConfig_WithEndpointOptionStripsScheme(t *testing.T) {
+	conf := newConfig([]Option{
+		WithEndpoint("http://collector.example.com:4317"),
+	})
+
+	assert.Equal(t, "collector.example.com:4317", conf.endpoint)
+	assert.True(t, conf.insecure)
+}
+
 func TestNewResource_WithCustomResource(t *testing.T) {
 	customRes := resource.NewSchemaless(attribute.String("custom", "resource"))
 	conf := &config{
