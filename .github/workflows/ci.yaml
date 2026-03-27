@@ -39,7 +39,7 @@ jobs:
       - name: Run tests
         run: make test
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: nsx-actions/codecov_codecov-action@v4
         with:
           files: ./coverage.out
           flags: unittests
@@ -64,7 +64,7 @@ jobs:
           name: integration-test-results
           path: integration.xml
       - name: Upload integration coverage
-        uses: codecov/codecov-action@v4
+        uses: nsx-actions/codecov_codecov-action@v4
         with:
           files: ./coverage.integration.out
           flags: integration
